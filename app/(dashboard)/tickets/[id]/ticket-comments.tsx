@@ -1,14 +1,12 @@
 'use client';
 
-import { useState } from 'react';
-import { toast } from 'sonner';
 import { Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { RoleBadge } from '@/components/role-badge';
 import type { TTicketComment } from '@/types/api';
-import { useAddComment } from '@/hooks/use-tickets';
+import { useTicketComment } from '../_lib/_hooks/use-ticket-comment';
 
 interface TicketCommentsProps {
   ticketId: string;
@@ -16,26 +14,8 @@ interface TicketCommentsProps {
 }
 
 export function TicketComments({ ticketId, comments }: TicketCommentsProps) {
-  const [body, setBody] = useState('');
-  // useAddComment invalidates the ticket query on success → fresh comments appear
-  const addComment = useAddComment();
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!body.trim()) return;
-
-    addComment.mutate(
-      { ticketId, body },
-      {
-        onSuccess: () => {
-          toast.success('Comment added');
-          setBody('');
-        },
-        onError: (err) =>
-          toast.error(err instanceof Error ? err.message : 'Failed to add comment'),
-      },
-    );
-  };
+  const { body, setBody, addComment, handleSubmit } = useTicketComment(ticketId);
 
   return (
     <Card>

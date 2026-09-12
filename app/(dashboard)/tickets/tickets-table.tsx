@@ -20,7 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/status-badge";
 import { formatDate } from "@/lib/format";
 import type { TTicket } from "@/types/api";
-import { useSearchForm, COLUMNS, SortField, SortIcon } from "./_lib/_hooks/useSearchForm";
+import { useSearchForm, COLUMNS, SortField, SortIcon } from "./_lib/_hooks/use-search-form";
 
 interface TicketsTableProps {
   tickets: TTicket[];

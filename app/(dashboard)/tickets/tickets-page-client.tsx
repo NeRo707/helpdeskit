@@ -15,7 +15,7 @@
 
 import { TicketsTable } from './tickets-table';
 import SearchParamsForm from './_lib/_components/SearchParamsForm';
-import { useSearchForm } from './_lib/_hooks/useSearchForm';
+import { useSearchForm } from './_lib/_hooks/use-search-form';
 
 export function TicketsPageClient() {
   const { params, tickets, isPending, isError } = useSearchForm();
