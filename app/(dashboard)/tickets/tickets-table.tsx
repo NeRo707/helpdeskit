@@ -1,13 +1,14 @@
-"use client";
+'use client';
 
-import Link from "next/link";
+import Link from 'next/link';
+import { AlignJustify, List } from 'lucide-react';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from '@/components/ui/select';
 import {
   Table,
   TableBody,
@@ -15,12 +16,19 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { Skeleton } from "@/components/ui/skeleton";
-import { StatusBadge } from "@/components/status-badge";
-import { formatDate } from "@/lib/format";
-import type { TTicket } from "@/types/api";
-import { useSearchForm, COLUMNS, SortField, SortIcon } from "./_lib/_hooks/use-search-form";
+} from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { StatusBadge } from '@/components/status-badge';
+import { formatDate } from '@/lib/format';
+import type { TTicket } from '@/types/api';
+import {
+  useSearchForm,
+  COLUMNS,
+  SortField,
+  SortIcon,
+} from './_lib/_hooks/use-search-form';
+import { useTableDensity } from '@/stores/app-store';
 
 interface TicketsTableProps {
   tickets: TTicket[];
@@ -34,13 +42,17 @@ export function TicketsTable({
   isError,
 }: TicketsTableProps) {
   const { params, setParams, handleSort } = useSearchForm();
+  const { density, toggleDensity } = useTableDensity();
+
+  const isCompact = density === 'compact';
+  const cellPaddingClass = isCompact ? 'py-1.5 px-3' : 'py-3 px-3';
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Select
-          value={params.status || "all"}
-          onValueChange={(v) => setParams({ status: v === "all" ? null : v })}
+          value={params.status || 'all'}
+          onValueChange={(v) => setParams({ status: v === 'all' ? null : v })}
         >
           <SelectTrigger className="h-8 w-40 font-mono text-xs">
             <SelectValue placeholder="Status" />
@@ -56,8 +68,8 @@ export function TicketsTable({
         </Select>
 
         <Select
-          value={params.priority || "all"}
-          onValueChange={(v) => setParams({ priority: v === "all" ? null : v })}
+          value={params.priority || 'all'}
+          onValueChange={(v) => setParams({ priority: v === 'all' ? null : v })}
         >
           <SelectTrigger className="h-8 w-35 font-mono text-xs">
             <SelectValue placeholder="Priority" />
@@ -70,6 +82,21 @@ export function TicketsTable({
             <SelectItem value="CRITICAL">Critical</SelectItem>
           </SelectContent>
         </Select>
+
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={toggleDensity}
+          className="ml-auto h-8 gap-1.5 font-mono text-xs"
+          title={`Switch to ${isCompact ? 'comfortable' : 'compact'} density`}
+        >
+          {isCompact ? (
+            <List className="h-3.5 w-3.5" />
+          ) : (
+            <AlignJustify className="h-3.5 w-3.5" />
+          )}
+          <span>{isCompact ? 'Compact' : 'Comfortable'}</span>
+        </Button>
       </div>
 
       <div className="rounded border border-border">
@@ -77,7 +104,7 @@ export function TicketsTable({
           <TableHeader>
             <TableRow className="font-mono text-xs uppercase tracking-wider">
               {COLUMNS.map(({ id, label, sortable }) => (
-                <TableHead key={id}>
+                <TableHead key={id} className={cellPaddingClass}>
                   {sortable ? (
                     <button
                       className="flex items-center gap-0.5 hover:text-foreground transition-colors"
@@ -101,7 +128,7 @@ export function TicketsTable({
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
                   {COLUMNS.map((col) => (
-                    <TableCell key={col.id}>
+                    <TableCell key={col.id} className={cellPaddingClass}>
                       <Skeleton className="h-4 w-full" />
                     </TableCell>
                   ))}
@@ -137,22 +164,30 @@ export function TicketsTable({
               !isError &&
               tickets.map((ticket) => (
                 <TableRow key={ticket.id} className="relative cursor-pointer">
-                  <TableCell className="max-w-55 truncate font-medium">
+                  <TableCell
+                    className={`${cellPaddingClass} max-w-55 truncate font-medium`}
+                  >
                     {ticket.title}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className={cellPaddingClass}>
                     <StatusBadge status={ticket.priority} />
                   </TableCell>
-                  <TableCell>
+                  <TableCell className={cellPaddingClass}>
                     <StatusBadge status={ticket.status} />
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {ticket.reportedBy?.name ?? "-"}
+                  <TableCell
+                    className={`${cellPaddingClass} text-muted-foreground`}
+                  >
+                    {ticket.reportedBy?.name ?? '-'}
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {ticket.assignedTo?.name ?? "Unassigned"}
+                  <TableCell
+                    className={`${cellPaddingClass} text-muted-foreground`}
+                  >
+                    {ticket.assignedTo?.name ?? 'Unassigned'}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-muted-foreground">
+                  <TableCell
+                    className={`${cellPaddingClass} whitespace-nowrap text-muted-foreground`}
+                  >
                     {formatDate(ticket.createdAt)}
                   </TableCell>
                   <td className="absolute inset-0 p-0">
