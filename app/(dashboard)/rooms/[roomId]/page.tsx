@@ -13,7 +13,6 @@ export default async function RoomDetailPage({
   const { roomId } = await params;
 
   const room: TRoom = await getRoomServer(roomId);
-  console.log(room);
 
   // Seed the query cache with data we already fetched — no second request.
   const queryClient = new QueryClient();

@@ -31,6 +31,7 @@ export function NotesForm({ entityId, currentNotes }: NotesFormProps) {
           type="submit"
           size="icon"
           disabled={isPending || !isDirty}
+          aria-label="Save notes"
         >
           <Save className="size-7" />
         </Button>

@@ -57,6 +57,7 @@ export function TicketComments({ ticketId, comments }: TicketCommentsProps) {
               type="submit"
               size="icon"
               disabled={addComment.isPending || !body.trim()}
+              aria-label="Add comment"
             >
               <Send className="h-4 w-4" />
             </Button>

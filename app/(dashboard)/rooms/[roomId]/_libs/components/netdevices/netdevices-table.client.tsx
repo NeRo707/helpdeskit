@@ -32,7 +32,12 @@ export function NetworkDevicesTable({ buildingId, roomId, networkDevices, canEdi
       header: "Actions",
       accessor: (r: TNetworkDevice) => (
         <div onClick={(e) => e.stopPropagation()}>
-          <Button variant="ghost" size="sm" onClick={() => dialog.openEdit(r)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => dialog.openEdit(r)}
+            aria-label={`Edit ${r.hostname ?? "network device"}`}
+          >
             <Pencil className="h-4 w-4" />
           </Button>
         </div>
@@ -59,7 +64,9 @@ export function NetworkDevicesTable({ buildingId, roomId, networkDevices, canEdi
 
       <NetworkDeviceFormDialog
         open={dialog.open}
-        onOpenChange={(o) => (o ? dialog.setOpen(true) : dialog.close())}
+        onOpenChange={(open) => {
+          if (!open) dialog.close();
+        }}
         buildingId={buildingId}
         roomId={roomId}
         editTarget={dialog.editTarget}

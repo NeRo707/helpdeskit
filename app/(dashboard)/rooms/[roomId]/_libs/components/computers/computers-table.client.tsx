@@ -37,7 +37,12 @@ export function ComputersTable({
       header: "Actions",
       accessor: (r: TComputer) => (
         <div onClick={(e) => e.stopPropagation()}>
-          <Button variant="ghost" size="sm" onClick={() => onEdit(r)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onEdit(r)}
+            aria-label={`Edit ${r.hostname}`}
+          >
             <Pencil className="h-4 w-4" />
           </Button>
         </div>

@@ -43,6 +43,7 @@ const AssetHistoryForm = ({ computerId }: { computerId: string }) => {
           type="submit"
           size="icon"
           disabled={addHistory.isPending || !action.trim()}
+          aria-label="Add asset history entry"
         >
           <Send className="size-7" />
         </Button>

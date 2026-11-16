@@ -44,6 +44,7 @@ export function RoomsTable({ buildingId, rooms, isAdmin }: RoomsTableProps) {
                   onClick={() => dialog.openEdit(row)}
                 >
                   <Pencil className="h-4 w-4" />
+                  <span className="sr-only">Edit {row.name}</span>
                 </Button>
                 <Button
                   variant="ghost"
@@ -51,6 +52,7 @@ export function RoomsTable({ buildingId, rooms, isAdmin }: RoomsTableProps) {
                   onClick={() => deletion.setDeleteRoom(row)}
                 >
                   <Trash2 className="h-4 w-4 text-destructive" />
+                  <span className="sr-only">Delete {row.name}</span>
                 </Button>
               </div>
             ),
