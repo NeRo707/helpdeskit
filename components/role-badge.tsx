@@ -1,8 +1,8 @@
 import { Badge } from '@/components/ui/badge';
-import type { Role } from '@/types/api';
+import type { TRole } from '@/types/api';
 import { cn } from '@/lib/utils';
 
-const roleConfig: Record<Role, { label: string; className: string }> = {
+const roleConfig: Record<TRole, { label: string; className: string }> = {
   ADMIN: {
     label: 'Admin',
     className: 'bg-purple-100 text-purple-800 border-purple-200',
@@ -18,7 +18,7 @@ const roleConfig: Record<Role, { label: string; className: string }> = {
 };
 
 interface RoleBadgeProps {
-  role: Role;
+  role: TRole;
   className?: string;
 }
 

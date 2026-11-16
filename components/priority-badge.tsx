@@ -1,8 +1,8 @@
 import { Badge } from '@/components/ui/badge';
-import type { TicketPriority } from '@/types/api';
+import type { TTicketPriority } from '@/types/api';
 import { cn } from '@/lib/utils';
 
-const priorityConfig: Record<TicketPriority, { label: string; className: string }> = {
+const priorityConfig: Record<TTicketPriority, { label: string; className: string }> = {
   LOW: {
     label: 'Low',
     className: 'bg-gray-100 text-gray-800 border-gray-200',
@@ -22,7 +22,7 @@ const priorityConfig: Record<TicketPriority, { label: string; className: string 
 };
 
 interface PriorityBadgeProps {
-  priority: TicketPriority;
+  priority: TTicketPriority;
   className?: string;
 }
 
