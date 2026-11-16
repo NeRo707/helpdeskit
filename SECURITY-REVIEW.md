@@ -2,6 +2,10 @@
 
 Date: 2026-11-12
 
+Remediation update: the Next.js dependency and response-header findings were
+addressed in the current worktree. The remaining limitations below still
+require backend and deployment verification.
+
 This review examined the Next.js frontend for production authentication and
 browser-security practices. It does not replace a review of the backend API,
 database policies, deployment configuration, or hosting environment.
@@ -10,8 +14,8 @@ database policies, deployment configuration, or hosting environment.
 
 | # | Severity | File | Lines | Vulnerability | Confidence |
 |---|----------|------|-------|---------------|------------|
-| 1 | 🔴 CRITICAL | [package.json](./package.json) | 54 | Next.js 16.2.0 is in a vulnerable release range with published unauthenticated remote-code-execution issues. | 10/10 |
-| 2 | 🟡 MEDIUM | [next.config.mjs](./next.config.mjs) | 1-10 | No security response headers are configured, leaving the application without CSP, frame restrictions, HSTS, and related browser protections. | 9/10 |
+| 1 | 🔴 CRITICAL | [package.json](./package.json) | 54 | Next.js 16.2.0 was in a vulnerable release range with published unauthenticated remote-code-execution issues. **Addressed: upgraded to 16.4.6.** | 10/10 |
+| 2 | 🟡 MEDIUM | [next.config.mjs](./next.config.mjs) | 1-10 | Security response headers were not configured. **Addressed: CSP, frame restrictions, HSTS, and related headers are now configured.** | 9/10 |
 
 ### 1. Vulnerable Next.js dependency
 
