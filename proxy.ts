@@ -1,196 +1,153 @@
 import { NextRequest, NextResponse } from "next/server";
-import { parseSetCookie, type Cookie } from "set-cookie-parser";
+import { errors, jwtVerify } from "jose";
+import { buildCsp } from "./csp";
+
+const BACKEND_URL = process.env.BACKEND_URL;
+if (!BACKEND_URL) throw new Error("BACKEND_URL is not configured");
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) throw new Error("JWT_SECRET is not configured");
+const JWT_KEY = new TextEncoder().encode(JWT_SECRET);
 
 const PUBLIC_PATHS = ["/auth/login", "/auth/register"];
 const TOKEN_COOKIE = "accessToken";
 const REFRESH_COOKIE = "refreshToken";
-const AUTH_COOKIES = new Set([TOKEN_COOKIE, REFRESH_COOKIE]);
-const BACKEND_URL = process.env.BACKEND_URL!;
 
-type TokenPayload = {
-  exp?: number;
-  role?: string;
-};
-
-function decodeToken(token?: string): TokenPayload | null {
-  if (!token) return null;
-  try {
-    const parts = token.split(".");
-    if (parts.length < 2) return null;
-    const payload = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-    const padded = payload.padEnd(
-      payload.length + ((4 - (payload.length % 4)) % 4),
-      "=",
-    );
-    const json = JSON.parse(atob(padded)) as Record<string, unknown>;
-    return {
-      exp: typeof json.exp === "number" ? json.exp : undefined,
-      role: typeof json.role === "string" ? json.role : undefined,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function isTokenValid(payload: TokenPayload | null): boolean {
-  if (!payload) return false;
-  if (payload.exp === undefined) return false;
-  return payload.exp * 1000 > Date.now();
-}
-
-function authCookies(upstream: Response): Cookie[] {
-  return parseSetCookie(upstream).filter((cookie) =>
-    AUTH_COOKIES.has(cookie.name),
-  );
-}
-
-function applyAuthCookies(response: NextResponse, upstreamCookies: Cookie[]) {
-  for (const cookie of upstreamCookies) {
-    response.cookies.set(cookie.name, cookie.value, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: cookie.maxAge,
-    });
-  }
-}
-
-async function refreshSession(req: NextRequest) {
-  if (!req.cookies.get(REFRESH_COOKIE)?.value) return null;
-
-  try {
-    const upstream = await fetch(`${BACKEND_URL}/auth/refresh`, {
-      method: "POST",
-      headers: { cookie: req.headers.get("cookie") ?? "" },
-      cache: "no-store",
-    });
-    if (!upstream.ok) return null;
-
-    const refreshedCookies = authCookies(upstream);
-    const accessToken = refreshedCookies.find(
-      (cookie) => cookie.name === TOKEN_COOKIE,
-    )?.value;
-    const payload = decodeToken(accessToken);
-    return isTokenValid(payload) ? { payload, refreshedCookies } : null;
-  } catch {
-    return null;
-  }
-}
-
+type UserRole = "ADMIN" | "TECHNICIAN" | "USER";
 type RouteRule = {
   path: string;
   match: "exact" | "prefix";
-  blockedRoles: string[];
-  redirectTo: string;
+  allowedRoles: UserRole[];
 };
 
-// Role-based route restrictions.
-// These are navigation rules only; API guards remain the authorization source
-// of truth for every data request.
+const HOME: Record<UserRole, string> = {
+  USER: "/tickets/my",
+  TECHNICIAN: "/dashboard",
+  ADMIN: "/dashboard",
+};
+
+const STAFF: UserRole[] = ["ADMIN", "TECHNICIAN"];
 const ROLE_RULES: RouteRule[] = [
-  {
-    path: "/",
-    match: "exact",
-    blockedRoles: ["USER", "TECHNICIAN", "ADMIN"],
-    redirectTo: "/auth/login",
-  },
-  {
-    path: "/dashboard",
-    match: "exact",
-    blockedRoles: ["USER"],
-    redirectTo: "/tickets/my",
-  },
-  {
-    path: "/tickets",
-    match: "exact",
-    blockedRoles: ["USER"],
-    redirectTo: "/tickets/my",
-  },
-  {
-    path: "/buildings",
-    match: "prefix",
-    blockedRoles: ["USER"],
-    redirectTo: "/tickets/my",
-  },
-  {
-    path: "/users",
-    match: "prefix",
-    blockedRoles: ["USER", "TECHNICIAN"],
-    redirectTo: "/dashboard",
-  },
-  {
-    path: "/computers",
-    match: "prefix",
-    blockedRoles: ["USER"],
-    redirectTo: "/tickets/my",
-  },
-  {
-    path: "/rooms",
-    match: "prefix",
-    blockedRoles: ["USER"],
-    redirectTo: "/tickets/my",
-  },
+  { path: "/dashboard", match: "exact", allowedRoles: STAFF },
+  { path: "/tickets", match: "exact", allowedRoles: STAFF },
+  { path: "/buildings", match: "prefix", allowedRoles: STAFF },
+  { path: "/computers", match: "prefix", allowedRoles: STAFF },
+  { path: "/rooms", match: "prefix", allowedRoles: STAFF },
+  { path: "/users", match: "prefix", allowedRoles: ["ADMIN"] },
 ];
 
-function matchesRoute(pathname: string, rule: RouteRule) {
-  return rule.match === "exact"
-    ? pathname === rule.path
-    : pathname === rule.path || pathname.startsWith(`${rule.path}/`);
+function matchesPath(
+  pathname: string,
+  path: string,
+  match: RouteRule["match"],
+): boolean {
+  return match === "exact"
+    ? pathname === path
+    : pathname === path || pathname.startsWith(`${path}/`);
+}
+
+// Invalid, expired or forged token = not logged in. Anything else throws,
+// including a validly signed token whose role this file doesn't know.
+async function getRole(token: string | undefined): Promise<UserRole | null> {
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, JWT_KEY, {
+      algorithms: ["HS256"],
+    });
+    const { role } = payload;
+    if (typeof role !== "string" || !Object.hasOwn(HOME, role))
+      throw new Error(`Unknown role in access token: ${String(role)}`);
+    return role as UserRole;
+  } catch (error) {
+    if (error instanceof errors.JOSEError) return null;
+    throw error;
+  }
+}
+
+function cookieValue(setCookies: string[], name: string): string | undefined {
+  const prefix = `${name}=`;
+  return setCookies
+    .find((setCookie) => setCookie.startsWith(prefix))
+    ?.slice(prefix.length)
+    .split(";")[0];
+}
+
+// Writes the refreshed cookies onto the request so server components in this
+// same request see them, and returns the raw Set-Cookie headers for the browser.
+async function refreshSession(
+  req: NextRequest,
+): Promise<{ role: UserRole; setCookies: string[] } | null> {
+  const response = await fetch(`${BACKEND_URL}/auth/refresh`, {
+    method: "POST",
+    headers: { cookie: req.cookies.toString() },
+    cache: "no-store",
+  });
+  if (response.status === 401) return null;
+  if (!response.ok)
+    throw new Error(`Session refresh failed: ${response.status}`);
+
+  const setCookies = response.headers.getSetCookie();
+  for (const name of [TOKEN_COOKIE, REFRESH_COOKIE]) {
+    const value = cookieValue(setCookies, name);
+    if (value) req.cookies.set(name, value);
+  }
+
+  const role = await getRole(req.cookies.get(TOKEN_COOKIE)?.value);
+  if (!role) throw new Error("Refresh succeeded but returned no valid token");
+  return { role, setCookies };
+}
+
+function redirectTarget(
+  pathname: string,
+  role: UserRole | null,
+  isPublic: boolean,
+): string | null {
+  if (!role) return isPublic ? null : "/auth/login";
+  if (pathname === "/" || isPublic) return HOME[role];
+  const denied = ROLE_RULES.some(
+    (rule) =>
+      matchesPath(pathname, rule.path, rule.match) &&
+      !rule.allowedRoles.includes(role),
+  );
+  return denied ? HOME[role] : null;
 }
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  const isPublic = PUBLIC_PATHS.some((path) =>
+    matchesPath(pathname, path, "prefix"),
+  );
 
-  const token = req.cookies.get(TOKEN_COOKIE)?.value;
-  let payload = decodeToken(token);
+  let role = await getRole(req.cookies.get(TOKEN_COOKIE)?.value);
+  let setCookies: string[] = [];
 
-  // Refresh before rendering a protected page. Redirecting back to the same
-  // URL makes the new cookies available to the next server-component request.
-  if (!isTokenValid(payload)) {
-    const alreadyRetried = req.cookies.get("sessionRefreshed")?.value === "1";
-    const refreshed = alreadyRetried ? null : await refreshSession(req);
-    if (refreshed) {
-      const response = NextResponse.redirect(req.nextUrl);
-      applyAuthCookies(response, refreshed.refreshedCookies);
-      response.cookies.set("sessionRefreshed", "1", {
-        httpOnly: true,
-        path: "/",
-        maxAge: 10,
-      });
+  if (!role && !isPublic && req.cookies.has(REFRESH_COOKIE)) {
+    const refreshed = await refreshSession(req);
+    if (!refreshed) {
+      const response = NextResponse.redirect(new URL("/auth/login", req.url));
+      response.cookies.delete(TOKEN_COOKIE);
+      response.cookies.delete(REFRESH_COOKIE);
       return response;
     }
+    ({ role, setCookies } = refreshed);
   }
 
-  // Always allow public routes through, but redirect if already logged in
-  if (PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
-    if (isTokenValid(payload)) {
-      return NextResponse.redirect(new URL("/dashboard", req.url));
-    }
-    return NextResponse.next();
+  const target = redirectTarget(pathname, role, isPublic);
+  let response: NextResponse;
+  if (target) {
+    response = NextResponse.redirect(new URL(target, req.url));
+  } else {
+    const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+    const csp = buildCsp(nonce);
+    const headers = new Headers(req.headers);
+    headers.set("x-nonce", nonce);
+    headers.set("Content-Security-Policy", csp);
+    response = NextResponse.next({ request: { headers } });
+    response.headers.set("Content-Security-Policy", csp);
   }
 
-  // No token or expired → redirect to login
-  if (!isTokenValid(payload)) {
-    const response = NextResponse.redirect(new URL("/auth/login", req.url));
-    if (token) response.cookies.delete(TOKEN_COOKIE);
-    if (req.cookies.get(REFRESH_COOKIE))
-      response.cookies.delete(REFRESH_COOKIE);
-    return response;
-  }
-
-  // Role-based routing
-  for (const rule of ROLE_RULES) {
-    if (
-      matchesRoute(pathname, rule) &&
-      payload?.role &&
-      rule.blockedRoles.includes(payload.role)
-    ) {
-      return NextResponse.redirect(new URL(rule.redirectTo, req.url));
-    }
-  }
-
-  return NextResponse.next();
+  for (const setCookie of setCookies)
+    response.headers.append("Set-Cookie", setCookie);
+  return response;
 }
 
 export const config = {
