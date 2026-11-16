@@ -8,10 +8,11 @@
  */
 
 import { useAppStore } from './app-store';
+import { useShallow } from 'zustand/react/shallow';
 
 export const useUIStore = () =>
-  useAppStore((s) => ({
+  useAppStore(useShallow((s) => ({
     sidebarOpen: s.sidebarOpen,
     toggleSidebar: s.toggleSidebar,
     setSidebarOpen: s.setSidebarOpen,
-  }));
+  })));

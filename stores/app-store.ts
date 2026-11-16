@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { useShallow } from 'zustand/react/shallow';
 import {
   createTicketDraftSlice,
   TicketDraftSlice,
@@ -43,32 +44,32 @@ export const useAppStore = create<AppStore>()(
 // --- Ergonomic Selector Hooks ---
 
 export const useTicketDraft = () =>
-  useAppStore((s) => ({
+  useAppStore(useShallow((s) => ({
     draft: s.ticketDraft,
     setDraft: s.setTicketDraft,
     clearDraft: s.clearTicketDraft,
     hasDraft: s.hasTicketDraft,
-  }));
+  })));
 
 export const useTableDensity = () =>
-  useAppStore((s) => ({
+  useAppStore(useShallow((s) => ({
     density: s.tableDensity,
     setDensity: s.setTableDensity,
     toggleDensity: s.toggleTableDensity,
-  }));
+  })));
 
 export const useSelection = () =>
-  useAppStore((s) => ({
+  useAppStore(useShallow((s) => ({
     selectedIds: s.selectedIds,
     toggleSelectId: s.toggleSelectId,
     selectAllIds: s.selectAllIds,
     clearSelection: s.clearSelection,
     isIdSelected: s.isIdSelected,
-  }));
+  })));
 
 export const useSidebar = () =>
-  useAppStore((s) => ({
+  useAppStore(useShallow((s) => ({
     sidebarOpen: s.sidebarOpen,
     toggleSidebar: s.toggleSidebar,
     setSidebarOpen: s.setSidebarOpen,
-  }));
+  })));
