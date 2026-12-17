@@ -53,14 +53,14 @@ async function clearToken() {
 // ─── Public API ──────────────────────────────────────────────────────────────
 
 /**
- * Fetch the current user via /auth/me using the server-held httpOnly cookies.
+ * Fetch the current user via /auth/current-user using the server-held httpOnly cookies.
  */
 export const loadCurrentUser = cache(async () => {
   try {
     if (!(await getToken())) return null;
     const cookie = await authCookieHeader();
 
-    const res = await fetch(`${BACKEND_URL}/auth/me`, {
+    const res = await fetch(`${BACKEND_URL}/auth/current-user`, {
       headers: { cookie },
       cache: "no-store",
     });

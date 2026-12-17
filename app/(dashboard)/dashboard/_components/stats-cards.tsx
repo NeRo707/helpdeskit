@@ -1,3 +1,5 @@
+"use client";
+
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBuildings } from "@/hooks/use-buildings";
 import { useTickets } from "@/hooks/use-tickets";
