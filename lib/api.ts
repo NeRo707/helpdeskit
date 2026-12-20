@@ -15,7 +15,7 @@ export async function fetchAPI<T>(path: string, options?: RequestInit): Promise<
     },
   });
 
-  if (res.status > 400 && res.status < 500) redirect('/login');
+  if (res.status === 401) redirect('/auth/login');
   if (!res.ok) throw new Error(`API error ${res.status}: ${path}`);
 
   return res.json();

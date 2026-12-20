@@ -51,27 +51,16 @@ async function forwardRequest(req: NextRequest, segments: string[]) {
   return res;
 }
 
-export async function GET(req: NextRequest, { params }: { params: Promise<{ proxy: string[] }> }) {
+async function handleRequest(
+  req: NextRequest,
+  { params }: { params: Promise<{ proxy: string[] }> },
+) {
   const { proxy } = await params;
   return forwardRequest(req, proxy);
 }
 
-export async function POST(req: NextRequest, { params }: { params: Promise<{ proxy: string[] }> }) {
-  const { proxy } = await params;
-  return forwardRequest(req, proxy);
-}
-
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ proxy: string[] }> }) {
-  const { proxy } = await params;
-  return forwardRequest(req, proxy);
-}
-
-export async function DELETE(req: NextRequest, { params }: { params: Promise<{ proxy: string[] }> }) {
-  const { proxy } = await params;
-  return forwardRequest(req, proxy);
-}
-
-export async function PUT(req: NextRequest, { params }: { params: Promise<{ proxy: string[] }> }) {
-  const { proxy } = await params;
-  return forwardRequest(req, proxy);
-}
+export const GET = handleRequest;
+export const POST = handleRequest;
+export const PATCH = handleRequest;
+export const DELETE = handleRequest;
+export const PUT = handleRequest;

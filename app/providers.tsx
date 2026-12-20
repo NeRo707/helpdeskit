@@ -71,7 +71,7 @@ export function Providers({ children, initialUser }: ProvidersProps) {
         queryCache: new QueryCache({
           onError: (error) => {
             if (error instanceof UnauthorizedError) {
-              router.push('/login');
+              router.push('/auth/login');
             }
           },
         }),
@@ -79,7 +79,7 @@ export function Providers({ children, initialUser }: ProvidersProps) {
         mutationCache: new MutationCache({
           onError: (error) => {
             if (error instanceof UnauthorizedError) {
-              router.push('/login');
+              router.push('/auth/login');
             }
           },
         }),

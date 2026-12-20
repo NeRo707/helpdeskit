@@ -1,8 +1,8 @@
 import { Badge } from '@/components/ui/badge';
-import type { AssetStatus } from '@/types/api';
+import type { TAssetStatus } from '@/types/api';
 import { cn } from '@/lib/utils';
 
-const assetStatusConfig: Record<AssetStatus, { label: string; className: string }> = {
+const assetStatusConfig: Record<TAssetStatus, { label: string; className: string }> = {
   ACTIVE: {
     label: 'Active',
     className: 'bg-green-100 text-green-800 border-green-200',
@@ -22,7 +22,7 @@ const assetStatusConfig: Record<AssetStatus, { label: string; className: string 
 };
 
 interface AssetStatusBadgeProps {
-  status: AssetStatus;
+  status: TAssetStatus;
   className?: string;
 }
 

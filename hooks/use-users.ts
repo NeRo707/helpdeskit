@@ -31,8 +31,8 @@ export function useUpdateUserRole() {
 
   return useMutation({
     mutationFn: ({ id, role }: { id: string; role: TRole }) =>
-      apiClient<TUser>(`/users/${id}/role`, {
-        method: 'PATCH',
+      apiClient<TUser>(`/users/${id}`, {
+        method: 'PUT',
         body: JSON.stringify({ role }),
       }),
 
